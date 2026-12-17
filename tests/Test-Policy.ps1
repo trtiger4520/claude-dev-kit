@@ -26,6 +26,7 @@ foreach ($required in @(
     'default to zero subagents and select at most one of explorer, implementer, or verifier',
     'Keep read-only security, migration, deployment, and architecture analysis in `single-agent` or `plan-light`',
     'explicitly selects the `deep` level of the project-security-scan skill',
+    'dispatch the read-only partition subagents that skill defines, asking first above the partition count it sets',
     'Delegate only when at least two signals are present',
     'Route by actual change risk, not file count, step count, cross-module scope, cross-platform scope, or unfamiliar paths',
     'Every `orchestrate-heavy` workflow uses one planner, explicit user approval before any writer, and one independent verifier',
@@ -92,6 +93,14 @@ $detectedStacks = @([regex]::Matches($stacks, '(?m)^\| `[^|]+\| ([^|]+?) \|') | 
 if ($detectedStacks.Count -eq 0) { throw 'references/stacks.md detection table has no stacks' }
 foreach ($stack in $detectedStacks) {
     if ($stacks -notmatch "(?m)^## $([regex]::Escape($stack))\r?$") { throw "references/stacks.md detects '$stack' but has no matching section" }
+}
+
+$cleanReview = Read-RepoFile 'src/skills/project-clean-review/SKILL.md'
+foreach ($required in @('`diff`', 'Read-only. Never edit files', 'not `orchestrate-heavy`', 'More than 8, tell the user the count and ask', '### M1 | ', '### S1 | ', '### D1 | ', 'Location comes last')) {
+    Assert-Contains -Content $cleanReview -Expected $required -File 'src/skills/project-clean-review/SKILL.md'
+}
+foreach ($reference in [regex]::Matches($cleanReview, 'references/[\w-]+\.md') | ForEach-Object Value | Sort-Object -Unique) {
+    Read-RepoFile "src/skills/project-clean-review/$reference" | Out-Null
 }
 
 Write-Output 'PASS: conservative delegation policy'
