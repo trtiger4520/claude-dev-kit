@@ -9,7 +9,7 @@
 | CLAUDE.md | 每次都適用的行為規則                                   | 每個對話   | 保留精簡且可直接執行的政策     |
 | agents/   | planner、explorer、implementer、verifier               | 被委派時   | 職責分離、獨立 context         |
 | commands/ | /orchestrate、/verify                                  | 手動觸發   | 強制走完整流程                 |
-| skills/   | repo-discovery、bugfix-protocol、risky-change、source-boundary、lessons、concise-tw、project-security-scan、project-clean-review | 情境符合時 | 冗長的檢查清單不該常駐 context |
+| skills/   | repo-discovery、bugfix-protocol、risky-change、source-boundary、lessons、concise-tw、project-security-scan、maintainability-review | 情境符合時 | 冗長的檢查清單不該常駐 context |
 | hooks/    | risky-change-trigger（UserPromptSubmit 關鍵字候選標記） | 每次送出 prompt | 便宜篩選潛在風險，再依實際變更決定 lane |
 
 skills 的命名刻意避開常見的 plugin skill 名稱（debug、code-review、testing-strategy 等），
@@ -41,9 +41,9 @@ skills 的命名刻意避開常見的 plugin skill 名稱（debug、code-review�
 
 此 skill 不依賴本 kit 的其他元件，可單獨使用：把 `src/skills/project-security-scan/` 整個目錄複製到 `~/.claude/skills/` 或專案的 `.claude/skills/` 即可
 
-## 專案乾淨架構審查
+## 可維護性審查
 
-`/project-clean-review [diff] [path]` 對整個專案（或指定目錄）做唯讀的可維護性審查；加上 `diff` 只看目前分支相對預設分支的變更，適合 code review 前使用。抓正確性 bug 請用內建的 `/code-review`，資安請用 `/project-security-scan`
+`/maintainability-review [project] [path | PR 編號]` 做唯讀的可維護性審查。預設只看目前分支相對預設分支的變更，適合 code review 前使用；給 PR 編號或網址就審那個 PR，不會切換分支；加上 `project` 才審整個專案（或指定目錄）。分支上沒有變更時會直接說明，不會自動改審整個專案。抓正確性 bug 請用內建的 `/code-review`，資安請用 `/project-security-scan`
 
 審查會先解析專案結構並歸類架構風格，再用量得到的數字（行數、專案數、進入點、活躍維護人數）判定規模，之後才看四個面向：
 
@@ -64,13 +64,13 @@ skills 的命名刻意避開常見的 plugin skill 名稱（debug、code-review�
 
 每條發現都有編號（`M1`、`S1`、`D1`），報告後不重新編號，方便開 issue 或在 PR 回應時引用。每條的欄位各自成段（標籤一行、內容另起一段），Location 放最後，一個檔案一列
 
-整個專案模式下，原始碼約 8,000 行以內由主 agent 一次讀完；超過就把每個原始碼目錄分進分區（約 40 個檔案或 6,000 行），每個分區派一個唯讀子代理完整閱讀，主 agent 負責跨分區的相依方向與重複邏輯，並親自核對每個 Must。8 個分區以內直接派；超過會先告知分區數，詢問要全部跑、只跑變動頻繁的區塊，或不跑。`diff` 模式不派子代理
+`project` 模式下，原始碼約 8,000 行以內由主 agent 一次讀完；超過就把每個原始碼目錄分進分區（約 40 個檔案或 6,000 行），每個分區派一個唯讀子代理完整閱讀，主 agent 負責跨分區的相依方向與重複邏輯，並親自核對每個 Must。8 個分區以內直接派；超過會先告知分區數，詢問要全部跑、只跑變動頻繁的區塊，或不跑。預設的 diff 模式不派子代理
 
 分區子代理不繼承主對話的 model：含資料存取、交易、鎖、背景或並行工作的分區用 `opus`／effort `high`，其餘用 `sonnet`／effort `medium`；使用者指定 model 或 effort 時以使用者為準
 
 報告另有「此規模可接受」一節，列出考慮過而不報的寫法。專案自己的慣例文件（`CLAUDE.md`、`docs/`、`.editorconfig`、analyzer 設定）優先於預設門檻，討論出的結論寫回那裡，之後的審查就不會重開同一個議題
 
-此 skill 不依賴本 kit 的其他元件，可單獨使用：把 `src/skills/project-clean-review/` 整個目錄複製到 `~/.claude/skills/` 或專案的 `.claude/skills/` 即可
+此 skill 不依賴本 kit 的其他元件，可單獨使用：把 `src/skills/maintainability-review/` 整個目錄複製到 `~/.claude/skills/` 或專案的 `.claude/skills/` 即可
 
 ## 安裝方式
 

@@ -1,17 +1,21 @@
 ---
-name: project-clean-review
-description: Read-only maintainability review of a whole project, or of the current branch's changes, calibrated to the project's scale. Classifies the architecture, then judges structure, code cleanliness, comments, and stack-specific pitfalls (.NET concurrency, EF Core, transactions and locks; front-end TypeScript, async, and state). Use when asked to review architecture, code cleanliness, or over- and under-engineering — "乾淨架構審查", "架構審查", "程式碼品質審查". For correctness bugs in a diff use the built-in code-review; for vulnerabilities use project-security-scan.
-argument-hint: "[diff] [path]"
+name: maintainability-review
+description: Read-only maintainability review of the current branch's changes or a pull request, or of a whole project with `project`, calibrated to the project's scale. Classifies the architecture, then judges structure, code cleanliness, comments, and stack-specific pitfalls (.NET concurrency, EF Core, transactions and locks; front-end TypeScript, async, and state). Use when asked to review architecture, code cleanliness, or over- and under-engineering — "可維護性審查", "乾淨架構審查", "架構審查", "程式碼品質審查". For correctness bugs in a diff use the built-in code-review; for vulnerabilities use project-security-scan.
+argument-hint: "[project] [path | PR number]"
 ---
 
-# Project clean review
+# Maintainability review
 
-Arguments: `$ARGUMENTS` — an optional `diff` and an optional path. State the mode and scope in one line before starting.
+Arguments: `$ARGUMENTS` — an optional `project`, and an optional path or pull request (number or URL). State the mode and scope in one line before starting.
 
 | Mode | Scope | Reports |
 | --- | --- | --- |
-| whole project (default) | The repository root, or the given path | Everything in scope, pre-existing included |
-| `diff` | Changes on the current branch against the merge base with the default branch, plus staged and unstaged changes. A path narrows it; a ref named by the user replaces the base | Only what the change adds or makes worse |
+| diff (default) | Changes on the current branch against the merge base with the default branch, plus staged and unstaged changes. A path narrows it; a ref named by the user replaces the base; a pull request replaces the branch | Only what the change adds or makes worse |
+| `project` | The repository root, or the given path | Everything in scope, pre-existing included |
+
+When the diff is empty, for example on the default branch with a clean tree, say there is nothing to review and that `project` reviews the whole repository; never switch to `project` unasked.
+
+A pull request is read without checking it out, so the working tree stays as it is: `gh pr view <n> --json baseRefName,headRefOid` for its base, `git fetch origin pull/<n>/head` for its content, then `git diff origin/<base>...FETCH_HEAD` for the change and `git show FETCH_HEAD:<path>` for whole files. It must belong to the repository the skill runs in; for another repository's pull request, say so and stop. Where `gh` or that ref is unavailable, ask for a branch or ref instead.
 
 The goal is code that is easy to maintain at the size it actually is. Missing structure and needless structure are both findings; a small project or block is not pushed into abstractions it does not need.
 
@@ -23,7 +27,7 @@ The goal is code that is easy to maintain at the size it actually is. Missing st
 - Written project conventions outrank this skill's defaults: `CLAUDE.md`, `AGENTS.md`, and the files they point to, `docs/`, ADRs, `.editorconfig`, analyzer and linter configuration. The Project conventions section of `references/calibration.md` says how each case is handled
 - Argue from cost, not from principle names: say which change gets harder or which failure becomes possible, never only "violates SRP"
 - Out of scope for findings: vendored, generated, and build output (`node_modules`, `dist`, `bin`, `obj`, migrations, `*.Designer.cs`, `*.g.cs`, generated API clients), lock files, and test code. Tests are still read as evidence, for example whether anything substitutes an interface
-- `diff` mode, and a whole-project scope that fits one pass, stay in the main context. A larger scope is partitioned across read-only subagents as section 2 describes. That remains read-only analysis: no planner, no writer, not `orchestrate-heavy`
+- Diff mode, and a `project` scope that fits one pass, stay in the main context. A larger `project` scope is partitioned across read-only subagents as section 2 describes. That remains read-only analysis: no planner, no writer, not `orchestrate-heavy`
 
 ## 1. Profile the project (both modes)
 
@@ -33,7 +37,7 @@ The goal is code that is easy to maintain at the size it actually is. Missing st
 4. **Conventions**: read two or three representative features end to end, entry point to data store. Record where business rules live, where data access happens, how errors are handled, how data is mapped, how state is managed. Code that deviates from what its siblings do is the strongest signal
 5. **Scale**: set the tier from `references/calibration.md` using measured numbers — lines of tracked source and contributors active in the last year (`git shortlog -sn --since=1.year HEAD`; without `HEAD` it reads standard input and prints nothing). Record project and entry-point counts for context. Find the source directories that churn (`git log --since=6.months --name-only --format=`, counting source files only) and apply the block adjustment
 
-In `diff` mode step 4 covers only the features the change touches.
+In diff mode step 4 covers only the features the change touches.
 
 ## 2. Review
 
@@ -62,7 +66,7 @@ Apply the Comments section of `references/calibration.md`: good code needs few o
 
 Work through every section of the references read in step 1. The greps there are where reading starts, never the limit of what counts. Skip a section whose subject the project does not have (no database, no front-end framework) and say so in Coverage.
 
-### Covering the scope (whole project)
+### Covering the scope (`project` mode)
 
 Decide from the source lines measured in step 1. A report that lists most of the project as unread is not a review, so a scope too large for one context is partitioned rather than sampled.
 
@@ -98,7 +102,7 @@ Number the findings within each tier, in report order: `M1`, `M2` for `Must`, `S
 Lay each finding out as labelled blocks, not a bullet list: the label on its own line, a blank line, then its text, one point per paragraph. In a Chinese report the label takes a full-width colon (`Problem：`). Location comes last, one file per bullet with the primary `path:line` first; further lines in the same file share its bullet. Add `Recorded decision` only when the project's own documents record a decision the finding touches: where it is written, and why it does not cover this case.
 
 ```markdown
-# Clean review: <project> (<whole project | diff against <base>>)
+# Maintainability review: <project> (<diff against <base> | pull request <n> | whole project>)
 
 Stacks: <stack — root directory>
 Architecture: <style> — <one line of evidence>

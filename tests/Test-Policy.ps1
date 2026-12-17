@@ -95,12 +95,12 @@ foreach ($stack in $detectedStacks) {
     if ($stacks -notmatch "(?m)^## $([regex]::Escape($stack))\r?$") { throw "references/stacks.md detects '$stack' but has no matching section" }
 }
 
-$cleanReview = Read-RepoFile 'src/skills/project-clean-review/SKILL.md'
-foreach ($required in @('`diff`', 'Read-only. Never edit files', 'not `orchestrate-heavy`', 'More than 8, tell the user the count and ask', '### M1 | ', '### S1 | ', '### D1 | ', 'Location comes last')) {
-    Assert-Contains -Content $cleanReview -Expected $required -File 'src/skills/project-clean-review/SKILL.md'
+$maintainabilityReview = Read-RepoFile 'src/skills/maintainability-review/SKILL.md'
+foreach ($required in @('`project`', 'never switch to `project` unasked', 'Read-only. Never edit files', 'not `orchestrate-heavy`', 'More than 8, tell the user the count and ask', '### M1 | ', '### S1 | ', '### D1 | ', 'Location comes last')) {
+    Assert-Contains -Content $maintainabilityReview -Expected $required -File 'src/skills/maintainability-review/SKILL.md'
 }
-foreach ($reference in [regex]::Matches($cleanReview, 'references/[\w-]+\.md') | ForEach-Object Value | Sort-Object -Unique) {
-    Read-RepoFile "src/skills/project-clean-review/$reference" | Out-Null
+foreach ($reference in [regex]::Matches($maintainabilityReview, 'references/[\w-]+\.md') | ForEach-Object Value | Sort-Object -Unique) {
+    Read-RepoFile "src/skills/maintainability-review/$reference" | Out-Null
 }
 
 Write-Output 'PASS: conservative delegation policy'
